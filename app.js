@@ -1,7 +1,8 @@
 import { avatar, seats, styles, windName } from "./tiles.js";
 import { setupLobby } from "./lobby.js";
-import { clearBoard, hoverTileSelector, renderBoard, showHover, tableTileSelector } from "./table.js";
-import { renderResults, skipSettlement, stageAt } from "./settlement.js";
+import { layoutTable } from "./layout.js";
+import { clearBoard, hoverTileSelector, renderBoard, showHover, tableTileSelector, refreshTableGeometry, showRivers } from "./table.js?v=1.1";
+import { renderResults, skipSettlement, stageAt } from "./settlement.js?v=1.1";
 import { ruleSettings } from "./rule-settings.js";
 import { decisionAdvisor } from "./advisor.js";
 
@@ -13,6 +14,7 @@ const tableStage = byId("table-stage");
 const intro = byId("intro");
 const results = byId("results");
 const rulesDialog = byId("rules-dialog");
+const riversDialog = byId("rivers-dialog");
 const gameSettings = byId("game-settings");
 const fullscreenSetting = byId("fullscreen-setting");
 const settingsMessage = byId("settings-message");
@@ -98,9 +100,9 @@ function setView() {
 
 function fitBoard() {
   if (!state) return;
-  const width = Math.min(tableStage.clientWidth, Number(preferences.tableWidth) || Infinity);
-  const scale = Math.min(width / board.offsetWidth, tableStage.clientHeight / board.offsetHeight);
-  board.style.setProperty("--board-scale", Math.max(0, scale));
+  const mode = board.dataset.layout;
+  layoutTable(tableStage, board, Number(preferences.tableWidth) || Infinity);
+  if (mode !== board.dataset.layout) refreshTableGeometry(board);
   tooltipSize = undefined;
   if (pointer) {
     pointerTarget = null;
@@ -194,6 +196,7 @@ function enterRound(newState, showIntro) {
 }
 
 function accept(newState) {
+  if (riversDialog.open && (newState.current === 0 || newState.result)) riversDialog.close();
   state = newState;
   setResponseDeadline();
   clearMode();
@@ -432,6 +435,7 @@ async function saveReplay() {
 
 function act(button) {
   const ui = button.dataset.ui;
+  if (ui === "rivers") return showRivers(riversDialog, state);
   if (ui === "open-round" && awaitingOpen && !introVisible()) {
     storage(openedRoundKey, roundToken());
     awaitingOpen = false;
@@ -633,6 +637,7 @@ byId("rules-button").addEventListener("click", () => rulesDialog.showModal());
 byId("close-rules").addEventListener("click", () => rulesDialog.close());
 new ResizeObserver(fitBoard).observe(tableStage);
 window.addEventListener("resize", fitBoard);
+window.visualViewport?.addEventListener("resize", fitBoard);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) return;
   fitBoard();

@@ -2,12 +2,13 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#ffffff">
   <title>贵阳捉鸡麻将 · 网页版</title>
   <link rel="icon" href="assets/rooster.svg" type="image/svg+xml" sizes="any">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="lobby.css">
+  <link rel="stylesheet" href="responsive.css">
 </head>
 <body>
   <main id="home" class="home">
@@ -143,6 +144,12 @@
     <section class="game-overlay results-overlay" id="results" aria-label="本局结算" hidden></section>
   </main>
 
+  <dialog id="rivers-dialog" aria-labelledby="rivers-title">
+    <form method="dialog"><h2 id="rivers-title">四家牌河</h2>
+      <button class="close-button" aria-label="关闭牌河">×</button>
+    </form>
+    <div class="river-list"></div>
+  </dialog>
   <dialog class="game-settings" id="game-settings" aria-labelledby="settings-title">
       <header class="settings-heading">
         <h2 id="settings-title">对局设置</h2>
@@ -247,7 +254,7 @@
     } else {
       const app = document.createElement("script");
       app.type = "module";
-      app.src = "./app.js";
+      app.src = "./app.js?v=1.1";
       document.head.append(app);
     }
   </script>

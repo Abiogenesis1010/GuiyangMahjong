@@ -1,5 +1,5 @@
 import { avatar, categoryNames, seats, signed, tileFace, tileName, windName, winText } from "./tiles.js";
-import { flipName, resultHeading } from "./table.js";
+import { flipName, resultHeading } from "./table.js?v=1.1";
 
 const finalStage = { name: "final", ready: true, marks: true };
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;

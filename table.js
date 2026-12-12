@@ -30,13 +30,18 @@ export function resultHeading(result, dealer) {
 
 function profile(state, seat, status) {
   const current = state.phase !== "terminal" && state.current === seat;
+  const badge = state.result ? (state.result.winners.includes(seat) ? "和" : state.result.waits[seat].length ? "听" : "") :
+    (state.reported.includes(seat) ? "听" : "");
   const nearbyDiscards = seat === 0 ? state.rivers[0].length : seat === 2 ?
     Math.max(state.rivers[1].length, state.rivers[2].length) : 0;
   const clearance = nearbyDiscards > 24 ? ' widest-river' : nearbyDiscards > 18 ? ' wide-river' : '';
   return '<div class="profile profile-' + orient[seat] + clearance + (current ? ' current-profile' : '') +
     '" data-seat="' + seat + '" data-tooltip="' + seats[seat].name + ' · ' +
     windName(seat, state.dealer) + (state.result ? ' · 悬停查看本局净输赢' : '') + '">' + avatar(seat) +
-    '<strong class="profile-name">' + seats[seat].name + '</strong>' + status + '</div>';
+    '<strong class="profile-name">' + seats[seat].name + '</strong>' +
+    '<span class="seat-score">' + windName(seat, state.dealer)[0] + ' ' +
+    (state.result?.points.totals ?? state.points.start)[seat] + '</span>' +
+    (badge ? '<small class="seat-report">' + badge + '</small>' : '') + status + '</div>';
 }
 
 function scoreDial(state, stage, opening) {
@@ -193,7 +198,7 @@ function roundNotice(state, interaction) {
   const { result, dealer } = state;
   let heading, detail, keyTile = "";
   if (!result) {
-    const current = windName(state.current, dealer);
+    const current = state.current === 0 ? "你" : windName(state.current, dealer);
     heading = interaction.awaitingOpen ? "等待" + current + "开牌" :
       "轮到" + current + (replyPhases.has(state.phase) ? "响应" : "出牌");
     detail = recentMoveText(state.last_move, dealer, state.phase);
@@ -373,6 +378,19 @@ export function clearBoard(board) {
   board.replaceChildren();
 }
 
+// Desktop connectors depend on avatar positions. Recreate them after rotation.
+export function refreshTableGeometry(board) {
+  const view = boardViews.get(board);
+  if (!view) return;
+  const desktop = board.dataset.layout === "desktop";
+  if (desktop) alignActionTray(board, view.regions.get("actions")?.element);
+  board.querySelectorAll(".payment-arrows").forEach(arrows => {
+    arrows.parentElement.removeAttribute("tabindex");
+    arrows.remove();
+  });
+  if (desktop && view.ledger) addPaymentArrows(board, view.ledger);
+}
+
 function boardView(board) {
   const retained = boardViews.get(board);
   if (retained?.plane.parentNode === board) return retained;
@@ -492,9 +510,12 @@ export function renderBoard(board, state, stage, interaction) {
     }
   });
   renderRegion(view, board, "round-notice", roundNotice(state, interaction));
+  renderRegion(view, board, "compact-info",
+    '<div class="compact-info"><span>第 ' + state.number + ' 局 · 余 ' + state.wall +
+    ' 张</span><button type="button" data-ui="rivers">查看牌河</button></div>');
   const hubChanged = renderRegion(view, board, "hub", settled ? endHub(state) : "");
   renderRegion(view, board, "rob", robMarker(state));
-  if (renderRegion(view, board, "actions", actionsFor(state, interaction))) {
+  if (renderRegion(view, board, "actions", actionsFor(state, interaction)) && board.dataset.layout === "desktop") {
     alignActionTray(board, view.regions.get("actions").element);
   }
   renderRegion(view, board, "skip", stage && !settled
@@ -502,11 +523,24 @@ export function renderBoard(board, state, stage, interaction) {
 
   const ledger = settled ? state.result.ledger : null;
   if (ledger !== view.ledger || (ledger && (profilesChanged || dialChanged || hubChanged))) {
-    board.querySelectorAll(".payment-arrows").forEach(arrows => {
-      arrows.parentElement.removeAttribute("tabindex");
-      arrows.remove();
-    });
-    if (ledger) addPaymentArrows(board, ledger);
     view.ledger = ledger;
+    refreshTableGeometry(board);
   }
+}
+
+export function showRivers(dialog, state) {
+  dialog.querySelector(".river-list").innerHTML = seats.map(({name}, seat) => {
+    const river = state.rivers[seat];
+    const faces = river.map((tile, index) => tileFace(tile, {
+      cls: state.latest?.[0] === seat && state.latest[1] === index ? "last-discard" : ""
+    })).join("");
+    const melds = state.melds[seat].map(m => meldNames[m.kind] +
+      (m.tile < 0 ? "" : " " + tileName(m.tile))).join(" · ");
+    return '<section><h3>' + windName(seat, state.dealer) + ' · ' + name +
+      '<small>' + river.length + ' 张</small></h3>' +
+      (melds ? '<p>' + melds + '</p>' : '') +
+      '<div>' + (faces || "暂无弃牌") + '</div></section>';
+  }).join("");
+  dialog.showModal();
+  dialog.scrollTop = 0;
 }
