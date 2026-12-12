@@ -11,7 +11,7 @@ export function decisionAdvisor(api, onModelChange) {
   const summary = byId("advisor-summary");
   const value = byId("advisor-value");
   const details = byId("advisor-details");
-  let scope, requested, rendered;
+  let scope, requested, rendered, prepared;
   let latest, shown, delta, dealer;
 
   function renderDetails() {
@@ -53,16 +53,29 @@ export function decisionAdvisor(api, onModelChange) {
     else if (panel.open) renderDetails();
   }
 
-  function update({ enabled, active, ready, state, key, model }) {
-    panel.hidden = !enabled || !active || !state || Boolean(state.result);
+  function update({ enabled, opening, resultsOpen, ready, state, key, model }) {
+    panel.hidden = !enabled || opening || resultsOpen || !state || Boolean(state.result);
     modelInput.value = model;
     const nextScope = state && enabled ? `${key}/${state.number}/${model}` : undefined;
+    const id = nextScope && `${nextScope}/${state.step}`;
+    if (prepared?.id !== id) prepared = undefined;
     if (scope !== nextScope) {
       scope = nextScope;
       requested = rendered = latest = undefined;
     }
-    if (panel.hidden || !ready || state.current !== 0 || !state.legal.length ||
-        (state.legal.length === 1 && state.legal[0].kind === "pass")) {
+    const decision = enabled && state && !state.result && state.current === 0 && state.legal.length &&
+      !(state.legal.length === 1 && state.legal[0].kind === "pass");
+    const analyze = () => api("analyze", { key, number: state.number, step: state.step, model });
+    // Keep the first hint private until the player opens the hand. Never block
+    // the worker's action queue with a speculative league model download.
+    if (opening && decision && !prepared && (model !== "league" || state.styles.includes("league"))) {
+      const promise = analyze();
+      prepared = { id, promise };
+      promise.catch(() => {
+        if (prepared?.promise === promise) prepared = undefined;
+      });
+    }
+    if (panel.hidden || !ready || !decision) {
       requested = undefined;
       if (rendered !== "waiting") {
         rendered = "waiting";
@@ -71,13 +84,14 @@ export function decisionAdvisor(api, onModelChange) {
       return;
     }
     dealer = state.dealer;
-    const id = `${scope}/${state.step}`;
     if (requested?.id === id) return;
     const ticket = { id };
     requested = ticket;
     rendered = id;
     show("正在分析…");
-    api("analyze", { key, number: state.number, step: state.step, model }).then(data => {
+    const analysis = prepared?.promise ?? analyze();
+    prepared = undefined;
+    analysis.then(data => {
       if (ticket !== requested || data.step !== state.step || data.number !== state.number) return;
       delta = latest && latest.step !== data.step ? data.value - latest.value : undefined;
       latest = data;

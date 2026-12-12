@@ -1,10 +1,11 @@
 import { avatar, seats, styles, windName } from "./tiles.js";
+import { prepareTableArt } from "./tile-art.js";
 import { setupLobby } from "./lobby.js";
 import { layoutTable } from "./layout.js";
 import { clearBoard, hoverTileSelector, renderBoard, showHover, tableTileSelector, refreshTableGeometry, showRivers } from "./table.js?v=1.1";
 import { renderResults, skipSettlement, stageAt } from "./settlement.js?v=1.1";
 import { ruleSettings } from "./rule-settings.js";
-import { decisionAdvisor } from "./advisor.js";
+import { decisionAdvisor } from "./advisor.js?v=1.2";
 
 const byId = id => document.getElementById(id);
 const home = byId("home");
@@ -31,7 +32,7 @@ const preferences = {
   advisor: false, advisorModel: "river",
 };
 const defaultLobbyFooter = "首庄随机";
-const introDuration = 2000;
+const introDuration = 1500;
 
 let state, key, generation = 0, timer, messageTimer, busy = false, retryAt = 0, expired = false;
 let introUntil = 0, awaitingOpen = false, finishAt, finalStage, selectingReport = false;
@@ -76,7 +77,7 @@ const advisor = decisionAdvisor(api, model => {
 });
 
 function updateAdvisor() {
-  advisor.update({ enabled: preferences.advisor, active: !introVisible() && !resultsOpen,
+  advisor.update({ enabled: preferences.advisor, opening: introVisible(), resultsOpen,
     ready: !awaitingOpen && !busy && !expired && !retryAt, state, key, model: preferences.advisorModel });
 }
 
@@ -189,7 +190,10 @@ function enterRound(newState, showIntro) {
     !matchMedia("(prefers-reduced-motion: reduce)").matches
     ? performance.now() + introDuration : 0;
   setView();
-  if (introVisible()) renderIntro();
+  if (introVisible()) {
+    renderIntro();
+    prepareTableArt(state.hand);
+  }
   fitBoard();
   update();
   if (awaitingOpen && !introVisible()) board.querySelector('[data-ui="open-round"]')?.focus();

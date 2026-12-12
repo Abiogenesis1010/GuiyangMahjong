@@ -1,3 +1,5 @@
+import { facePaths } from "./tile-art.js";
+
 export const seats = [
   { name: "你", image: "you" },
   { name: "青禾", image: "lobby-jiaxiu" },
@@ -28,12 +30,8 @@ export function avatar(seat, extra = "") {
     seats[seat].image + '.webp" alt="" draggable="false"></span>';
 }
 
-const suitFiles = ["m", "p", "s"];
-const faces = Array.from({ length: 27 }, (_, tile) => {
-  const rank = tile % 9 + 1;
-  const suit = suitFiles[Math.floor(tile / 9)];
-  return '<img class="tile-face" src="assets/tile-' + rank + suit + '.png" alt="" draggable="false">';
-});
+const faces = facePaths.map(path =>
+  '<img class="tile-face" src="' + path + '" alt="" draggable="false">');
 const roundedCorners = ["ne", "se", "sw", "nw"].flatMap(corner => [15, 45, 75].map(angle =>
   `<i class="tile-edge edge-corner corner-${corner}" style="--corner-angle:${angle}deg"></i>`)).join("");
 const tileBody = '<i class="tile-underside"></i><i class="tile-edge edge-near"></i>' +
