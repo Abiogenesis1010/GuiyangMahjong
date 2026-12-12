@@ -1,0 +1,4 @@
+Pyodide 0.29.3 (MPL 2.0), unmodified. Source code including build instructions:
+https://github.com/pyodide/pyodide/tree/0.29.3
+CPython 3.13.2 https://github.com/python/cpython/tree/v3.13.2
+ONNX Runtime Web 1.24.2 https://github.com/microsoft/onnxruntime/tree/v1.24.2
