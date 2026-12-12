@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>贵阳捉鸡麻将 · 网页版</title>
+  <link rel="icon" href="assets/rooster.svg" type="image/svg+xml" sizes="any">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="lobby.css">
+</head>
+<body>
+  <main id="home" class="home">
+    <header class="site-header">
+      <button class="brand" type="button" id="brand" aria-label="贵阳捉鸡麻将首页">
+        <img src="assets/rooster.svg" width="52" height="48" alt="" draggable="false">
+        <span>贵阳捉鸡麻将<small>GUIYANG MAHJONG</small></span>
+      </button>
+      <div class="header-buttons">
+        <button type="button" id="rules-button" aria-haspopup="dialog" aria-controls="rules-dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6q-4-3-10-2v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg>玩法规则
+        </button>
+        <button type="button" id="home-settings-button" aria-haspopup="dialog" aria-controls="game-settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 2-.6 2.6-2 .9-2.4-1.2L2.6 8.4l2.2 1.7v3.8l-2.2 1.7L5 19.7l2.4-1.2 2 .9.6 2.6h4l.6-2.6 2-.9 2.4 1.2 2.4-4.1-2.2-1.7v-3.8l2.2-1.7L19 4.3l-2.4 1.2-2-.9L14 2Z"/><circle cx="12" cy="12" r="3.3"/></svg>设置
+        </button>
+        <button type="button" id="home-fullscreen" aria-label="全屏模式" title="全屏模式" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10V3h7m4 0h7v7m0 4v7h-7m-4 0H3v-7"/><path d="M10 3v7H3m18 0h-7V3m0 18v-7h7M3 14h7v7"/></svg>
+        </button>
+      </div>
+    </header>
+    <h1 class="masthead">
+      <span class="visually-hidden">贵阳捉鸡麻将</span>
+      <svg viewBox="0 0 912 102" preserveAspectRatio="none" fill="currentColor" fill-rule="evenodd" aria-hidden="true">
+        <path d="M0 101 53 1h23L23 101Zm40 0L93 1h23L63 101Z"/>
+        <path d="M132 101V1h31l29 59 29-59h31v100h-23V33l-28 56h-18l-28-56v68Z"/>
+        <path d="M259 101 303 1h29l44 100h-26l-8-20h-49l-8 20Zm42-40h33l-16.5-40Z"/>
+        <path d="M383 1h24v39h51V1h24v100h-24V61h-51v40h-24Z"/>
+        <path d="M496 1h73v60q0 41-41 41-39 0-39-39h24q0 18 16 18t16-20V22h-49Z"/>
+        <path d="M579 51C579-17 689-17 689 51S579 119 579 51ZM603 51C603 92 665 92 665 51S603 10 603 51Z"/>
+        <path d="M699 101V1h36l40 81V1h23v100h-36l-40-81v81Z"/>
+        <path transform="translate(808 0)" d="M104 34H78C68 12 24 17 24 51c0 36 49 40 56 12H51V44h53v9c0 32-21 49-51 49C22 102 0 81 0 51 0 21 22 0 54 0c24 0 44 12 50 34Z"/>
+      </svg>
+    </h1>
+
+    <div class="lobby">
+      <aside class="lobby-menu">
+        <div class="lobby-heading">
+          <span lang="en"><i aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M2 2l15 15M4 17h13V4"/></svg></i>GAME LOBBY</span>
+          <h2>对局大厅</h2>
+        </div>
+        <div class="lobby-tabs" role="tablist" aria-label="开局配置" aria-orientation="vertical">
+          <button type="button" role="tab" id="overview-tab" aria-selected="true" aria-controls="overview">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="12" height="17" rx="1.5"/><path d="m16 2 6 2-4 16-3-.8"/><circle cx="9" cy="12.5" r="2.4"/></svg>
+            本地对局<small>PLAY</small>
+          </button>
+          <button type="button" role="tab" id="players-tab" aria-selected="false" aria-controls="players" tabindex="-1">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 6 0 0 1 14 0v2M15 4a4 4 0 0 1 0 8m2 2q5 1 5 6v1"/></svg>
+            对手配置<small>PLAYERS</small>
+          </button>
+          <button type="button" role="tab" id="points-tab" aria-selected="false" aria-controls="points" tabindex="-1">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="9" ry="3.5"/><path d="M3 6v11.5a9 3.5 0 0 0 18 0V6M3 12a9 3.5 0 0 0 18 0"/></svg>
+            积分设置<small>POINTS</small>
+          </button>
+        </div>
+        <div class="edition" aria-hidden="true"><i></i><span>GYMJ &nbsp; // &nbsp; 108</span><b></b></div>
+      </aside>
+
+      <div class="lobby-stage">
+        <section class="gallery" id="overview" role="tabpanel" aria-labelledby="overview-tab">
+          <div class="scenes">
+            <img src="assets/lobby-jiaxiu.webp" fetchpriority="high" alt="甲秀楼前，牌手亮出一张幺鸡" draggable="false">
+            <img src="assets/lobby-towers.webp" fetchpriority="low" alt="双塔夜色下，牌手手持二筒" draggable="false" hidden>
+            <img src="assets/lobby-bridge.webp" fetchpriority="low" alt="黔山碧水间，牌手迎风出牌" draggable="false" hidden>
+          </div>
+          <div class="gallery-controls">
+            <button type="button" aria-label="上一张插画"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4-8 8 8 8"/></svg></button>
+            <button type="button" aria-label="下一张插画"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg></button>
+            <span class="slide-number" aria-live="polite">01</span><i aria-hidden="true"></i>03
+          </div>
+        </section>
+
+        <section class="lobby-sheet" role="tabpanel" id="players" aria-labelledby="players-tab" hidden>
+          <div>
+            <h3>对手配置 <small>4 / 4 已入座</small></h3>
+            <div id="lobby-seats"></div>
+          </div>
+        </section>
+        <section class="lobby-sheet" role="tabpanel" id="points" aria-labelledby="points-tab" hidden>
+          <div>
+            <h3>初始积分 <button type="button" id="reset-points">恢复默认</button></h3>
+            <div class="point-starts">
+              <label>你 <input type="number" data-opening-points value="25000" min="-999999999" max="999999999" step="1" required></label>
+              <label>青禾 <input type="number" data-opening-points value="25000" min="-999999999" max="999999999" step="1" required></label>
+              <label>温先生 <input type="number" data-opening-points value="25000" min="-999999999" max="999999999" step="1" required></label>
+              <label>小宁 <input type="number" data-opening-points value="25000" min="-999999999" max="999999999" step="1" required></label>
+            </div>
+            <label class="point-rate">每鸡积分 <input type="number" id="points-per-chicken" value="100" min="1" max="999999" step="1" required> 分</label>
+            <p>每局结算后，积分带入下一局。</p>
+          </div>
+        </section>
+      </div>
+
+      <button class="start-button" type="button" id="start-button" disabled aria-label="开始游戏">
+        <span aria-hidden="true">START</span><b>加载中…</b>
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 44 43 5M4 5h39v39"/></svg>
+      </button>
+    </div>
+    <footer class="lobby-status">
+      <span class="occupied"><i></i>4 / 4 已入座</span>
+      <span>万 · 筒 · 条 &nbsp; / &nbsp; 108 张</span>
+      <span id="lobby-footer" role="status">首庄随机</span>
+      <span class="city"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10q0 5-8 12Q4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg>贵州 · 贵阳</span>
+    </footer>
+  </main>
+
+  <main id="game" class="game" hidden>
+    <div class="table-stage" id="table-stage">
+      <div class="board" id="board" aria-label="四人麻将牌桌" tabindex="-1"></div>
+    </div>
+    <button class="settings-button" id="settings-button" type="button" aria-label="设置" aria-haspopup="dialog" aria-controls="game-settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 2-.6 2.6-2 .9-2.4-1.2L2.6 8.4l2.2 1.7v3.8l-2.2 1.7L5 19.7l2.4-1.2 2 .9.6 2.6h4l.6-2.6 2-.9 2.4 1.2 2.4-4.1-2.2-1.7v-3.8l2.2-1.7L19 4.3l-2.4 1.2-2-.9L14 2Z"/><circle cx="12" cy="12" r="3.3"/></svg>
+    </button>
+    <details id="advisor-panel" class="advisor-panel" hidden>
+      <summary>
+        <span class="advisor-heading"><b>AI 决策分析</b><span id="advisor-value"></span></span>
+        <span id="advisor-summary" class="advisor-summary" aria-live="polite">等待你操作</span>
+      </summary>
+      <div class="advisor-content">
+        <div class="advisor-toolbar">
+          <label>模型 <select id="advisor-model">
+            <option value="river">牌河模型</option><option value="efficiency">牌效模型</option>
+          </select></label>
+          <label>排序 <select id="advisor-sort">
+            <option value="probability">模型概率</option><option value="value">预计净鸡</option>
+          </select></label>
+        </div>
+        <div id="advisor-details"></div>
+      </div>
+    </details>
+    <output id="response-time" class="response-time" aria-live="off" hidden></output>
+    <div class="table-tooltip" id="table-tooltip" aria-hidden="true" hidden></div>
+    <section class="game-overlay round-intro" id="intro" aria-label="开局过场" hidden></section>
+    <section class="game-overlay results-overlay" id="results" aria-label="本局结算" hidden></section>
+  </main>
+
+  <dialog class="game-settings" id="game-settings" aria-labelledby="settings-title">
+      <header class="settings-heading">
+        <h2 id="settings-title">对局设置</h2>
+        <button class="settings-close" id="settings-close" type="button" aria-label="关闭设置" autofocus>
+          ×
+        </button>
+      </header>
+      <div class="settings-layout">
+        <div class="settings-nav" role="tablist" aria-label="设置分类" aria-orientation="vertical">
+          <button type="button" role="tab" id="display-tab" aria-controls="display-settings" aria-selected="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v13H2zM12 17v4M6 21h12"/></svg>画面
+          </button>
+          <button type="button" role="tab" id="interaction-tab" aria-controls="interaction-settings" aria-selected="false" tabindex="-1">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3l16 9-7 1 4 7-3 1.5-4-7L5 19z"/></svg>操作
+          </button>
+          <button type="button" role="tab" id="advanced-settings-button" aria-controls="advanced-settings" aria-selected="false" tabindex="-1">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM9 8h6m-6 4h6m-6 4h4"/></svg>对局规则
+          </button>
+        </div>
+        <section class="settings-group" id="display-settings" role="tabpanel" aria-labelledby="display-tab">
+          <h3>画面设置 <span lang="en">DISPLAY</span></h3>
+          <label class="settings-row" for="table-width">
+            <span>牌桌尺寸<small>窗口较小时自动缩放</small></span>
+            <select id="table-width" data-preference="tableWidth">
+              <option value="auto">自动铺满</option>
+              <option value="1920">1920 × 1080</option>
+              <option value="1600">1600 × 900</option>
+              <option value="1280">1280 × 720</option>
+            </select>
+          </label>
+          <label class="settings-row" for="fullscreen-setting">
+            <span>全屏模式<small>按 Esc 退出全屏</small></span>
+            <input class="visually-hidden" id="fullscreen-setting" type="checkbox" role="switch">
+            <span class="settings-switch" aria-hidden="true"><span>关闭</span><span>开启</span></span>
+          </label>
+          <label class="settings-row" for="effects-setting">
+            <span>简化特效<small>跳过开局过场，减少动画</small></span>
+            <input class="visually-hidden" id="effects-setting" type="checkbox" role="switch" data-preference="simpleEffects">
+            <span class="settings-switch" aria-hidden="true"><span>关闭</span><span>开启</span></span>
+          </label>
+        </section>
+        <section class="settings-group" id="interaction-settings" role="tabpanel" aria-labelledby="interaction-tab" hidden>
+          <h3>操作辅助 <span lang="en">CONTROLS</span></h3>
+          <label class="settings-row" for="hints-setting">
+            <span>悬停注释<small>鼠标停在牌面上时显示牌名</small></span>
+            <input class="visually-hidden" id="hints-setting" type="checkbox" role="switch" data-preference="hoverHints" checked>
+            <span class="settings-switch" aria-hidden="true"><span>关闭</span><span>开启</span></span>
+          </label>
+          <label class="settings-row" for="highlight-setting">
+            <span>同牌标蓝<small>悬停查看同牌，点击桌面牌可固定标蓝</small></span>
+            <input class="visually-hidden" id="highlight-setting" type="checkbox" role="switch" data-preference="highlightMatches">
+            <span class="settings-switch" aria-hidden="true"><span>关闭</span><span>开启</span></span>
+          </label>
+          <label class="settings-row" for="advisor-setting">
+            <span>AI 决策分析<small>轮到你时显示建议，点击可查看详情</small></span>
+            <input class="visually-hidden" id="advisor-setting" type="checkbox" role="switch" data-preference="advisor">
+            <span class="settings-switch" aria-hidden="true"><span>关闭</span><span>开启</span></span>
+          </label>
+        </section>
+        <section class="settings-group" id="advanced-settings" role="tabpanel" aria-labelledby="advanced-settings-button" hidden>
+          <h3>对局规则 <span lang="en">RULES</span></h3>
+          <p class="rule-settings-note">保存后下次开桌生效，当前对局规则不变。</p>
+          <form id="rule-settings-form">
+            <div id="rule-setting-fields" class="rule-setting-fields"></div>
+            <footer class="rule-setting-actions">
+              <button class="card-button" id="reset-rule-options" type="button">恢复推荐值</button>
+              <button class="card-button" id="import-rule-options" type="button">载入 JSON</button>
+              <input id="rule-options-file" type="file" accept=".json,application/json" hidden>
+              <button class="card-button" id="export-rule-options" type="button">导出 JSON</button>
+              <button class="card-button rule-save" id="save-rule-options" type="submit">保存设置</button>
+              <p id="rule-settings-status" role="status"></p>
+            </footer>
+          </form>
+        </section>
+      </div>
+      <footer class="settings-footer">
+        <button class="settings-exit" type="button" id="leave-button">退出对局</button>
+        <p id="settings-message" role="status"></p>
+      </footer>
+  </dialog>
+  <p id="system-message" class="system-message" role="status" hidden></p>
+
+  <dialog id="rules-dialog" class="rules-dialog">
+    <div class="dialog-top">
+      <div><span class="eyebrow">推荐默认规则 &nbsp; / &nbsp; <span id="rule-version"></span></span><h2>玩法规则</h2></div>
+      <button class="close-button" id="close-rules" type="button" aria-label="关闭规则">×</button>
+    </div>
+    <div class="rules-content">
+      <section><h3>开局和行牌</h3><p>万、筒、条共 108 张。庄家起手 14 张，闲家各 13 张。按东、南、西、北循环。收齐三家的响应后，胡牌优先于碰杠，允许一炮多响。主动放过合法胡牌机会后，下一次正常摸牌前不能再接炮。</p></section>
+      <section><h3>胡牌与报听</h3><p>平胡有豆或报听才可接普通炮。首次正常拿牌后，弃牌能成听且没有副露，可报听并锁手。报听胡至少 10 鸡。报听者放炮时每位赢家另收 10 鸡，自摸杀报默认关闭。闲家首次正常摸牌自摸且此前无人碰杠，计地胡。</p></section>
+      <section><h3>翻鸡、冲锋与包鸡</h3><p>幺鸡 1 鸡，乌骨鸡 2 鸡。有人胡且有余牌时，指示牌同花色下一点是翻牌鸡，9 回到 1，翻中常鸡翻倍。首打常鸡按双倍计算。首打一条被碰杠可有 1 鸡责任款。胡牌张由最近的赢家计鸡一次，未叫者为已亮出的常鸡包鸡。</p></section>
+      <section><h3>杠、黄庄与庄家</h3><p>明杠、暗杠、补杠每笔都是 3 鸡。杠后补牌可自摸或继续杠，补杠可被抢。热炮胡分翻倍，热炮和抢杠取消来源座的鸡豆收入。末张仍可胡，黄庄只查叫。单胡由赢家接庄，多响由放炮者接庄，黄庄留庄。</p></section>
+    </div>
+  </dialog>
+  <noscript><p class="launch-note">请启用浏览器 JavaScript 。</p></noscript>
+  <script>
+    if (location.protocol === "file:") {
+      const notice = document.createElement("main");
+      notice.className = "launch-note";
+      notice.textContent = "请从 GitHub Pages 网址或本地预览打开游戏。";
+      document.body.replaceChildren(notice);
+    } else {
+      const app = document.createElement("script");
+      app.type = "module";
+      app.src = "./app.js";
+      document.head.append(app);
+    }
+  </script>
+</body>
+</html>
