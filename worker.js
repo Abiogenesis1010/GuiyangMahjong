@@ -26,11 +26,40 @@ self.predictLeague = async payload => {
   return JSON.stringify(session.outputNames.map(name => Array.from(output[name].data)));
 };
 
+// The CPU build uses NumPy. Run the same dense layers in the existing worker
+// so the browser can use the bundled parameters without another WASM runtime.
+const attackNets = new Map();
+self.registerAttackNetwork = (key, json) => {
+  const {mean, std, layers} = JSON.parse(json);
+  attackNets.set(key, {mean, std, layers: layers.map(({w, b}) => ({
+    weights: Float32Array.from(w.flat()), bias: Float32Array.from(b)
+  }))});
+};
+self.predictAttack = (key, payload) => {
+  const {mean, std, layers} = attackNets.get(key);
+  return JSON.stringify(JSON.parse(payload).map(row => {
+    let x = Float32Array.from(row, (v, i) => Math.max(-6, Math.min(6, (v - mean[i]) / std[i])));
+    for (const [index, {weights, bias}] of layers.entries()) {
+      const y = new Float32Array(bias.length);
+      for (let i = 0, k = 0; i < y.length; i++) {
+        let total = bias[i];
+        for (let j = 0; j < x.length; j++) total += weights[k++] * x[j];
+        y[i] = index === layers.length - 1 ? total : Math.max(0, total);
+      }
+      x = y;
+    }
+    const max = Math.max(...x);
+    const mass = Array.from(x, v => Math.exp(v - max));
+    const sum = mass.reduce((a, b) => a + b, 0);
+    return mass.map(v => v / sum);
+  }));
+};
+
 async function initialize() {
   const {loadPyodide} = await import("./vendor/pyodide.mjs");
   const [py, archive] = await Promise.all([
     loadPyodide({indexURL: new URL("./vendor/", location.href).href}),
-    fetch("./engine.zip").then(response => {
+    fetch("./engine.zip?v=1.3").then(response => {
       if (!response.ok) throw Error("无法下载游戏引擎");
       return response.arrayBuffer();
     })

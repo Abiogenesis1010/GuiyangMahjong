@@ -17,6 +17,11 @@ export function decisionAdvisor(api, onModelChange) {
   function renderDetails() {
     if (!shown) return;
     const { actions, distribution, readiness, latency_ms, rounds, custom_rules } = shown;
+    const attack = shown.model === "attack";
+    if (shown.immediate_win) {
+      details.innerHTML = '<p class="advisor-meta">已满足和牌条件，建议直接和牌。实际净鸡以本局结算为准。</p>';
+      return;
+    }
     const ordered = [...actions].sort((a, b) => b[sort.value] - a[sort.value]);
     const bestValue = actions.reduce((best, a) => a.value > best.value ? a : best);
     const tallest = Math.max(...distribution.map(([, probability]) => probability));
@@ -25,30 +30,38 @@ export function decisionAdvisor(api, onModelChange) {
       '</dd></div><div><dt>较上次决策</dt><dd>' + (delta === undefined ? '—' : chickens(delta)) + '</dd></div></dl>' +
       '<p class="advisor-meta">' + rounds.toLocaleString("zh-CN") + ' 局训练样本 · ' + latency_ms.toFixed(1) + ' ms' +
       (custom_rules ? ' · 收益按推荐规则训练' : '') + ' · 模型估计</p>' +
+      (attack ? '<p class="advisor-meta">权重表示推荐强度。风险综合放炮可能性与牌型分值，低风险仍可能放炮。</p>' : '') +
       '<p class="advisor-readiness"><b>对手听牌估计</b>' + readiness.map(item =>
         '<span>' + windName(item.seat, dealer) + ' ' + (item.reported ? '已报听' : percent(item.probability)) + '</span>'
       ).join("") + '</p><div class="advisor-table-scroll"><table><thead><tr><th scope="col">合法动作</th>' +
-      '<th scope="col">规则</th><th scope="col">模型</th><th scope="col">净鸡</th><th scope="col">相对</th></tr></thead><tbody>' +
+      (attack ? '<th scope="col">风险</th><th scope="col">权重</th>' : '<th scope="col">规则</th><th scope="col">模型</th>') +
+      '<th scope="col">净鸡</th><th scope="col">相对</th></tr></thead><tbody>' +
       ordered.map(a => '<tr><th scope="row" class="advisor-action"><span>' + winText(a.label) + '</span>' +
         (a.id === actions[0].id ? '<small class="advisor-rank">推荐</small>' : '') +
         (a.id === bestValue.id && a.id !== actions[0].id ? '<small class="advisor-rank">最高收益</small>' : '') +
         (a.kind === "discard" || a.kind === "report" ? '<small>' + a.shanten + ' 向听 · ' + a.improvements + ' 张进张</small>' : '') +
-        '</th><td>' + percent(a.rule_probability) + '</td><td><span>' + percent(a.probability) +
+        '</th><td>' + (attack ? a.risk_level ?? '—' : percent(a.rule_probability)) + '</td><td><span>' + percent(a.probability) +
         '</span><span aria-hidden="true" class="advisor-probability" style="--chance:' + a.probability + '"></span></td><td>' +
         chickens(a.value) + '</td><td>' + chickens(a.advantage) + '</td></tr>').join("") + '</tbody></table></div>' +
       '<h3>收益分布估计</h3><div class="advisor-chart" role="img" aria-label="净鸡数概率分布，正收益区间约 ' +
       percent(positive) + '">' + distribution.map(([net, p]) =>
         '<span class="' + (net < 0 ? 'advisor-loss' : '') + '" style="--height:' + (p / tallest * 100) +
-        '%" title="' + signed(net) + ' 鸡，' + percent(p) + '"></span>'
-      ).join("") + '</div><div class="advisor-chart-axis" aria-hidden="true"><span>−96</span><span>0</span><span>+96 鸡</span></div>';
+        '%" title="约 ' + signed(Math.round(net * 10) / 10) + ' 鸡，' + percent(p) + '"></span>'
+      ).join("") + '</div><div class="advisor-chart-axis" aria-hidden="true"><span>' +
+      signed(Math.round(distribution[0][0])) + '</span><span>0</span><span>' +
+      signed(Math.round(distribution.at(-1)[0])) + ' 鸡</span></div>';
   }
 
   function show(message, data = null) {
     shown = data;
     if (data) panel.dataset.model = data.model;
     else delete panel.dataset.model;
-    summary.textContent = data ? winText(data.actions[0].label) + ' · ' + percent(data.actions[0].probability) : message;
-    value.textContent = data ? chickens(data.value) + ' 鸡' : '';
+    const top = data?.actions[0];
+    const hint = data?.model === "attack" ?
+      (top.risk_level ? ' · ' + top.risk_level + '风险' : '') :
+      (top ? ' · ' + percent(top.probability) : '');
+    summary.textContent = top ? winText(top.label) + hint : message;
+    value.textContent = data && !data.immediate_win ? chickens(data.value) + ' 鸡' : '';
     if (!data) details.textContent = message;
     else if (panel.open) renderDetails();
   }
@@ -56,6 +69,9 @@ export function decisionAdvisor(api, onModelChange) {
   function update({ enabled, opening, resultsOpen, ready, state, key, model }) {
     panel.hidden = !enabled || opening || resultsOpen || !state || Boolean(state.result);
     modelInput.value = model;
+    const weight = sort.querySelector('option[value="probability"]');
+    const title = model === "attack" ? "推荐权重" : "模型概率";
+    if (weight.textContent !== title) weight.textContent = title;
     const nextScope = state && enabled ? `${key}/${state.number}/${model}` : undefined;
     const id = nextScope && `${nextScope}/${state.step}`;
     if (prepared?.id !== id) prepared = undefined;

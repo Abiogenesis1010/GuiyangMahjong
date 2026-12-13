@@ -5,7 +5,7 @@ import { layoutTable } from "./layout.js";
 import { clearBoard, hoverTileSelector, renderBoard, showHover, tableTileSelector, refreshTableGeometry, showRivers } from "./table.js?v=1.1";
 import { renderResults, skipSettlement, stageAt } from "./settlement.js?v=1.1";
 import { ruleSettings } from "./rule-settings.js";
-import { decisionAdvisor } from "./advisor.js?v=1.2";
+import { decisionAdvisor } from "./advisor.js?v=1.3";
 
 const byId = id => document.getElementById(id);
 const home = byId("home");
@@ -29,7 +29,7 @@ const settingsKey = "guiyang-mahjong-preferences";
 const validTableWidths = ["auto", "1920", "1600", "1280"];
 const preferences = {
   tableWidth: "auto", simpleEffects: false, hoverHints: true, highlightMatches: false,
-  advisor: false, advisorModel: "river",
+  advisor: false, advisorModel: "attack",
 };
 const defaultLobbyFooter = "首庄随机";
 const introDuration = 1500;
@@ -52,7 +52,7 @@ try {
   if (typeof saved?.hoverHints === "boolean") preferences.hoverHints = saved.hoverHints;
   if (typeof saved?.highlightMatches === "boolean") preferences.highlightMatches = saved.highlightMatches;
   if (typeof saved?.advisor === "boolean") preferences.advisor = saved.advisor;
-  if (["river", "efficiency", "league"].includes(saved?.advisorModel)) preferences.advisorModel = saved.advisorModel;
+  if (["attack", "river", "efficiency", "league"].includes(saved?.advisorModel)) preferences.advisorModel = saved.advisorModel;
 } catch {
   // The defaults also work when browser storage is unavailable.
 }
@@ -67,7 +67,7 @@ function storage(name, value) {
   }
 }
 
-import { api } from "./browser.js";
+import { api } from "./browser.js?v=1.3";
 
 const advancedRules = ruleSettings(api);
 const advisor = decisionAdvisor(api, model => {
@@ -660,6 +660,13 @@ api("health").then(info => {
   startButton.querySelector("b").textContent = "开始游戏";
   startButton.disabled = false;
   byId("rule-version").textContent = info.version;
+  if (info.models?.attack) {
+    styles.attack = { label: "AI · 攻守", hint: "兼顾进张、净鸡收益和大牌放炮风险" };
+    for (const select of home.querySelectorAll("[data-ai]")) select.add(new Option(styles.attack.label, "attack"));
+    byId("advisor-model").add(new Option(info.models.attack, "attack"), 0);
+  } else if (preferences.advisorModel === "attack") {
+    preferences.advisorModel = "river";
+  }
   if (info.models?.league) {
     styles.league = { label: "AI · 联赛", hint: "使用四人联赛训练的神经网络策略" };
     for (const select of home.querySelectorAll("[data-ai]")) select.add(new Option(styles.league.label, "league"));

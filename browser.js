@@ -1,4 +1,4 @@
-const engine = new Worker(new URL("./worker.js", import.meta.url), {type: "module"});
+const engine = new Worker(new URL("./worker.js?v=1.3", import.meta.url), {type: "module"});
 let sequence = 0, failed = false;
 const calls = new Map();
 engine.onmessage = ({data: {id, value, error, status}}) => {
