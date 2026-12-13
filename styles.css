@@ -178,6 +178,17 @@ body:has(.game:not([hidden])) {
 .advisor-panel:not([open]) .advisor-heading { flex-wrap: nowrap; column-gap: 4px; white-space: nowrap; }
 .advisor-heading #advisor-value { color: #fff; font-variant-numeric: tabular-nums; }
 .advisor-summary { color: #d6d8dd; }
+.advisor-choice {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  line-height: 1.35;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.advisor-choice:first-child { color: #fff; font-weight: 700; }
+.advisor-choice:first-child span:last-child { color: var(--signal); }
+.advisor-choice span:last-child { margin-left: auto; }
 
 .advisor-content {
   max-height: max(24px, calc(100dvh - var(--advisor-top) - 86px));

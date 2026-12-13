@@ -5,7 +5,7 @@ import { layoutTable } from "./layout.js";
 import { clearBoard, hoverTileSelector, renderBoard, showHover, tableTileSelector, refreshTableGeometry, showRivers } from "./table.js?v=1.1";
 import { renderResults, skipSettlement, stageAt } from "./settlement.js?v=1.1";
 import { ruleSettings } from "./rule-settings.js";
-import { decisionAdvisor } from "./advisor.js?v=1.3";
+import { decisionAdvisor } from "./advisor.js?v=1.4";
 
 const byId = id => document.getElementById(id);
 const home = byId("home");

@@ -56,11 +56,22 @@ export function decisionAdvisor(api, onModelChange) {
     shown = data;
     if (data) panel.dataset.model = data.model;
     else delete panel.dataset.model;
-    const top = data?.actions[0];
-    const hint = data?.model === "attack" ?
-      (top.risk_level ? ' · ' + top.risk_level + '风险' : '') :
-      (top ? ' · ' + percent(top.probability) : '');
-    summary.textContent = top ? winText(top.label) + hint : message;
+    if (data?.actions.length) {
+      // The engine returns all legal actions in descending probability order.
+      // Keep their original shares, even when the remaining choices are hidden.
+      summary.replaceChildren(...data.actions.slice(0, 3).map(action => {
+        const row = document.createElement("span");
+        row.className = "advisor-choice";
+        const label = document.createElement("span");
+        label.textContent = winText(action.label);
+        const chance = document.createElement("span");
+        chance.textContent = percent(action.probability);
+        row.append(label, chance);
+        return row;
+      }));
+    } else {
+      summary.textContent = message;
+    }
     value.textContent = data && !data.immediate_win ? chickens(data.value) + ' 鸡' : '';
     if (!data) details.textContent = message;
     else if (panel.open) renderDetails();
