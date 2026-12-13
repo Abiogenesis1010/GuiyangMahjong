@@ -77,20 +77,21 @@ export function decisionAdvisor(api, onModelChange) {
     else if (panel.open) renderDetails();
   }
 
-  function update({ enabled, opening, resultsOpen, ready, state, key, model }) {
+  function update({ enabled, autoplay, opening, resultsOpen, ready, state, key, model }) {
     panel.hidden = !enabled || opening || resultsOpen || !state || Boolean(state.result);
     modelInput.value = model;
     const weight = sort.querySelector('option[value="probability"]');
     const title = model === "attack" ? "推荐权重" : "模型概率";
     if (weight.textContent !== title) weight.textContent = title;
-    const nextScope = state && enabled ? `${key}/${state.number}/${model}` : undefined;
+    const needed = enabled || autoplay;
+    const nextScope = state && needed ? `${key}/${state.number}/${model}` : undefined;
     const id = nextScope && `${nextScope}/${state.step}`;
     if (prepared?.id !== id) prepared = undefined;
     if (scope !== nextScope) {
       scope = nextScope;
       requested = rendered = latest = undefined;
     }
-    const decision = enabled && state && !state.result && state.current === 0 && state.legal.length &&
+    const decision = needed && state && !state.result && state.current === 0 && state.legal.length &&
       !(state.legal.length === 1 && state.legal[0].kind === "pass");
     const analyze = () => api("analyze", { key, number: state.number, step: state.step, model });
     // Keep the first hint private until the player opens the hand. Never block
@@ -102,31 +103,34 @@ export function decisionAdvisor(api, onModelChange) {
         if (prepared?.promise === promise) prepared = undefined;
       });
     }
-    if (panel.hidden || !ready || !decision) {
+    if (opening || resultsOpen || !ready || !decision) {
       requested = undefined;
-      if (rendered !== "waiting") {
-        rendered = "waiting";
-        show("等待你操作");
+      const waiting = autoplay && state?.current !== 0 ? "托管中 · 等待对手" : "等待你操作";
+      if (rendered !== waiting) {
+        rendered = waiting;
+        show(waiting);
       }
       return;
     }
     dealer = state.dealer;
-    if (requested?.id === id) return;
+    if (requested?.id === id) return requested.analysis;
     const ticket = { id };
     requested = ticket;
     rendered = id;
     show("正在分析…");
-    const analysis = prepared?.promise ?? analyze();
+    ticket.analysis = prepared?.promise ?? analyze();
     prepared = undefined;
-    analysis.then(data => {
+    ticket.analysis.then(data => {
       if (ticket !== requested || data.step !== state.step || data.number !== state.number) return;
       delta = latest && latest.step !== data.step ? data.value - latest.value : undefined;
       latest = data;
       show("", data);
     }).catch(error => {
       if (ticket !== requested) return;
+      requested = undefined;
       show(error.status === 409 ? "局面已更新" : "AI 分析暂时不可用");
     });
+    return ticket.analysis;
   }
 
   panel.addEventListener("toggle", () => {

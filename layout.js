@@ -1,6 +1,6 @@
 // Keep the table in its original 800-unit coordinate system. The hand and
 // controls on small screens use screen pixels, independent of the table tilt.
-export function layoutTable(stage, board, widthLimit) {
+export function layoutTable(stage, board, widthLimit, advisor = false) {
   const w = stage.clientWidth, h = stage.clientHeight;
   if (!w || !h) return;
   const stacked = w / h < 1.17;
@@ -25,7 +25,7 @@ export function layoutTable(stage, board, widthLimit) {
   board.style.setProperty("--columns", columns);
   // Portrait has a top status strip and room above the hand for decisions.
   // In landscape the side rails carry scores, actions and the last discard.
-  const top = stacked ? (h < 580 ? 89 : 108) : 4;
+  const top = stacked ? (advisor ? 161 : h < 580 ? 89 : 108) : 4;
   const bottom = hand + (stacked ? 54 : 4);
   const height = Math.max(80, h - top - bottom);
   const rail = Math.min(150, Math.max(82, w * .155));

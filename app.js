@@ -1,11 +1,11 @@
 import { avatar, seats, styles, windName } from "./tiles.js";
 import { prepareTableArt } from "./tile-art.js";
 import { setupLobby } from "./lobby.js";
-import { layoutTable } from "./layout.js";
+import { layoutTable } from "./layout.js?v=1.5";
 import { clearBoard, hoverTileSelector, renderBoard, showHover, tableTileSelector, refreshTableGeometry, showRivers } from "./table.js?v=1.1";
 import { renderResults, skipSettlement, stageAt } from "./settlement.js?v=1.1";
 import { ruleSettings } from "./rule-settings.js";
-import { decisionAdvisor } from "./advisor.js?v=1.4";
+import { decisionAdvisor } from "./advisor.js?v=1.5";
 
 const byId = id => document.getElementById(id);
 const home = byId("home");
@@ -37,6 +37,9 @@ const introDuration = 1500;
 let state, key, generation = 0, timer, messageTimer, busy = false, retryAt = 0, expired = false;
 let introUntil = 0, awaitingOpen = false, finishAt, finalStage, selectingReport = false;
 let responseDeadline;
+const autoplayButton = byId("autoplay-button");
+const autoplaySetting = byId("autoplay-setting");
+let autoplay = false, pendingTurn;
 let skippedOptionsStep;
 let resultsOpen = false, details = false, hoverTile = -1;
 let pinnedTile = -1;
@@ -76,9 +79,57 @@ const advisor = decisionAdvisor(api, model => {
   updateAdvisor();
 });
 
+function cancelTurn() {
+  clearTimeout(pendingTurn?.timer);
+  pendingTurn = undefined;
+}
+
+function setAutoplay(enabled) {
+  cancelTurn();
+  autoplay = autoplaySetting.checked = enabled;
+  autoplayButton.setAttribute("aria-pressed", String(enabled));
+  autoplayButton.querySelector(".autoplay-state").textContent = enabled ? "点击取消" : "关闭";
+  clearMode();
+  skippedOptionsStep = undefined;
+  update();
+}
+
+autoplayButton.addEventListener("click", () => setAutoplay(!autoplay));
+autoplaySetting.addEventListener("change", () => setAutoplay(autoplaySetting.checked));
+
 function updateAdvisor() {
-  advisor.update({ enabled: preferences.advisor, opening: introVisible(), resultsOpen,
-    ready: !awaitingOpen && !busy && !expired && !retryAt, state, key, model: preferences.advisorModel });
+  const opening = introVisible();
+  const model = preferences.advisorModel;
+  byId("advisor-stack").hidden = !state || opening || resultsOpen || Boolean(state.result);
+  autoplayButton.disabled = expired;
+  const analysis = advisor.update({ enabled: preferences.advisor, autoplay, opening, resultsOpen,
+    ready: !awaitingOpen && !busy && !expired && !retryAt, state, key, model });
+
+  // Share the hint request, including the opening prefetch. A hand, turn or
+  // model change invalidates both late predictions and queued clicks.
+  if (!autoplay || !analysis) return cancelTurn();
+  if (pendingTurn?.analysis === analysis) return;
+  cancelTurn();
+  const turn = { analysis, state, key, model };
+  pendingTurn = turn;
+  const current = () => turn === pendingTurn && autoplay && turn.state === state && key === turn.key &&
+    model === preferences.advisorModel && !busy && !expired && !retryAt && !awaitingOpen &&
+    !introVisible() && !state.result && state.current === 0;
+  analysis.then(data => {
+    if (!current()) return;
+    const action = data.actions[0]?.id;
+    if (data.number !== state.number || data.step !== state.step || data.model !== model ||
+        !state.legal.some(a => a.id === action)) throw Error("Invalid recommendation");
+    const delay = responseDeadline === undefined ? 520 :
+      Math.max(0, Math.min(320, responseDeadline - performance.now() - 250));
+    turn.timer = setTimeout(() => {
+      if (current()) void move("action", action);
+    }, delay);
+  }).catch(() => {
+    if (!current()) return;
+    setAutoplay(false);
+    message("AI 分析暂时不可用，已取消托管，请手动操作。");
+  });
 }
 
 function message(text, indefinite = false) {
@@ -102,7 +153,7 @@ function setView() {
 function fitBoard() {
   if (!state) return;
   const mode = board.dataset.layout;
-  layoutTable(tableStage, board, Number(preferences.tableWidth) || Infinity);
+  layoutTable(tableStage, board, Number(preferences.tableWidth) || Infinity, preferences.advisor);
   if (mode !== board.dataset.layout) refreshTableGeometry(board);
   tooltipSize = undefined;
   if (pointer) {
@@ -252,8 +303,9 @@ function update() {
   if (!busy) board.removeAttribute("aria-busy");
   const paused = busy || retryAt > 0 || expired;
   const skipOptions = skippedOptionsStep === state.step;
+  board.classList.toggle("is-managed", autoplay && !state.result && !awaitingOpen && !opening);
   renderBoard(board, state, stage, {
-    selectingReport, skipOptions, paused, intro: opening, awaitingOpen,
+    selectingReport, skipOptions, paused: paused || autoplay, intro: opening, awaitingOpen,
   });
   updateAdvisor();
   if (introClosed && awaitingOpen && !gameSettings.open) {
@@ -280,7 +332,7 @@ function update() {
       (skipOptions || !state.legal.some(action => action.kind === "hu")) &&
       state.legal.find(action => action.kind === "discard");
     const forcedPass = state.legal.length === 1 && state.legal[0].kind === "pass";
-    if (autoDiscard || state.current !== 0 || forcedPass) {
+    if ((!autoplay && autoDiscard) || state.current !== 0 || forcedPass) {
       const wait = state.phase === "self" ? 220 : state.phase === "rob" ? 125 : 100;
       setTimer(() => move("action", autoDiscard ? autoDiscard.id : undefined), wait);
     }
@@ -355,7 +407,10 @@ async function move(path, action) {
       busy = false;
       if (current.number !== state.number) enterRound(current, false);
       else accept(current);
-      if (current.step === payload.step && error.status !== 409) message(error.message);
+      if (current.step === payload.step && error.status !== 409) {
+        if (autoplay && path === "action" && current.current === 0) setAutoplay(false);
+        message(error.message);
+      }
       update();
     } catch (syncError) {
       if (request !== generation) return;
@@ -406,6 +461,7 @@ function leaveGame() {
   retryAt = 0;
   expired = false;
   state = key = undefined;
+  setAutoplay(false);
   resultsOpen = false;
   awaitingOpen = false;
   introUntil = 0;
@@ -475,6 +531,8 @@ function act(button) {
   }
   if (ui === "replay") return void saveReplay();
   if (busy || retryAt || expired || introVisible() || awaitingOpen) return;
+  if (ui === "next") return void move("next");
+  if (autoplay) return;
   if (ui === "skip-self-options" && state.phase === "self") {
     clearMode();
     skippedOptionsStep = state.step;
@@ -482,7 +540,6 @@ function act(button) {
     board.focus();
     return;
   }
-  if (ui === "next") return void move("next");
   if (ui === "report") {
     clearMode();
     selectingReport = true;

@@ -17,9 +17,9 @@ body { min-width: 0; min-height: 100dvh; }
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
-.settings-button, .advisor-panel { right: calc(var(--sr) + var(--settings-inset)); }
+.settings-button, .advisor-stack { right: calc(var(--sr) + var(--settings-inset)); }
 .settings-button, .response-time { top: calc(var(--st) + var(--settings-inset)); }
-.advisor-panel { top: calc(var(--st) + var(--advisor-top)); }
+.advisor-stack { top: calc(var(--st) + var(--advisor-top)); }
 .game-overlay { inset: var(--st) var(--sr) var(--sb) var(--sl); }
 .game:has(.advisor-panel:not([hidden])) .table-stage { margin: 0; }
 .seat-score, .seat-report { display: none; }
@@ -221,7 +221,7 @@ button, summary { touch-action: manipulation; }
   .board[data-layout=wide] .profile-top { top:50px; }
 }
 .game:has(.board:not([data-layout=desktop])) { --settings-inset:5px; --settings-size:38px; --advisor-top:4px; }
-.game:has(.board:not([data-layout=desktop])) .advisor-panel:not([open]) {
+.game:has(.board:not([data-layout=desktop])) .advisor-stack:not(:has(.advisor-panel[open]:not([hidden]))) {
   right:calc(var(--sr) + 52px); width:min(162px, 100% - var(--sr) - var(--sl) - 184px);
   font-size:11px;
 }
@@ -231,9 +231,21 @@ button, summary { touch-action: manipulation; }
 .game:has(.board:not([data-layout=desktop])) .advisor-panel:not([open]) .advisor-summary {
   max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0;
 }
-.game:has(.board:not([data-layout=desktop])) .advisor-panel[open] {
+.game:has(.board:not([data-layout=desktop])) .advisor-stack:has(.advisor-panel[open]:not([hidden])) {
   z-index:13; max-width:calc(100% - var(--sr) - var(--sl) - 10px);
 }
+.game:has(.board:not([data-layout=desktop])) .advisor-panel:not([open]) { font-size:11px; }
+.game:has(.advisor-panel:not([hidden])) .board[data-layout=stacked] .profile { top:115px; }
+.game:has(.board[data-layout=wide]) .advisor-stack:not(:has(.advisor-panel[open]:not([hidden]))) {
+  width:clamp(110px, 12vw, 135px); right:calc(var(--sr) + 46px);
+}
+.game:has(.board[data-layout=wide]) .autoplay-state::after { display:none; }
+.game:has(.board[data-layout=wide]) .autoplay-button[aria-pressed=true] .autoplay-state { font-size:10px; }
+.game:has(.board:not([data-layout=desktop])):has(.response-time:not([hidden])) .advisor-panel[hidden] + .autoplay-button {
+  margin-top:40px;
+}
+.game:has(.board:not([data-layout=desktop])) .autoplay-button { padding:3px 6px; min-height:32px; font-size:12px; }
+.game:has(.board:not([data-layout=desktop])) .autoplay-state { font-size:11px; gap:4px; }
 .game:has(.board:not([data-layout=desktop])) .response-time {
   left:auto; right:calc(var(--sr) + 54px); translate:none; font-size:13px;
 }
